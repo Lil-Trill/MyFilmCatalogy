@@ -7,7 +7,13 @@ namespace MyFilmsCatalogy;
 
 public partial class MainWindow : Window
 {
-    private record Card(Film Film, string Status, Visibility CanRemove);
+    private record Card(Film Film, string Status, Visibility CanRemove, Review? Personal = null)
+    {
+        public Visibility Rated => Personal?.Score == null ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility HasNotes => string.IsNullOrEmpty(Personal?.Notes) ? Visibility.Collapsed : Visibility.Visible;
+        public System.Windows.Media.Brush Badge => ScoreColor(Personal?.Score ?? 0);
+    }
+    private Dictionary<int, Review> reviews = new();
     private Dictionary<int, Entry> library = new();
     private Film[] results = [];
     private bool? watched;
@@ -20,7 +26,9 @@ public partial class MainWindow : Window
         try
         {
             using var db = new Catalog();
-            db.Database.EnsureCreated();
+            db.Initialize();
+            SetupReviews();
+            reviews = db.Reviews.AsNoTracking().ToDictionary(r => r.FilmId);
             SetupTheme();
             SetupRail();
             SetupNews();
@@ -51,7 +59,7 @@ public partial class MainWindow : Window
             library.Values.Where(e => e.Watched == watched).Select(Read).OrderBy(f => f.Title).ToArray();
         Hint.Text = watched == null ? message : films.Length == 0 ? "Здесь пока пусто. Добавьте фильм через поиск." : $"Фильмов в списке — {films.Length}";
         Cards.ItemsSource = films.Select(f => library.TryGetValue(f.Id, out var item)
-            ? new Card(f, item.Watched ? "✓ Просмотрено" : "Буду смотреть", Visibility.Visible)
+            ? new Card(f, item.Watched ? "✓ Просмотрено" : "Буду смотреть", Visibility.Visible, reviews.GetValueOrDefault(f.Id))
             : new Card(f, "", Visibility.Collapsed)).ToArray();
     }
 
@@ -101,11 +109,11 @@ public partial class MainWindow : Window
     private void Remove(object sender, RoutedEventArgs e)
     {
         var film = Selected(sender);
-        if (MessageBox.Show($"Удалить «{film.Title}» из коллекции?", "MyFilms", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+        if (MessageBox.Show($"Удалить «{film.Title}» из коллекции вместе с оценкой и заметками?", "MyFilms", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             Save(film, null);
     }
 
-    private bool Save(Film film, bool? status)
+    private bool Save(Film film, bool? status, Review? changes = null)
     {
         try
         {
@@ -121,7 +129,22 @@ public partial class MainWindow : Window
                 entry.Data = JsonSerializer.Serialize(film);
                 entry.Watched = status.Value;
             }
+            if (changes != null)
+            {
+                var old = db.Reviews.Find(film.Id);
+                if (changes.Score == null && changes.Notes.Length == 0)
+                {
+                    if (old != null) db.Reviews.Remove(old);
+                }
+                else
+                {
+                    old ??= db.Reviews.Add(new Review { FilmId = film.Id }).Entity;
+                    old.Score = changes.Score;
+                    old.Notes = changes.Notes;
+                }
+            }
             db.SaveChanges();
+            reviews = db.Reviews.AsNoTracking().ToDictionary(r => r.FilmId);
             if (status != null) _ = Posters.Cache(film);
             library = db.Films.AsNoTracking().ToDictionary(x => x.Id);
             Refresh();

@@ -28,15 +28,39 @@ public class Entry
     public bool Watched { get; set; }
 }
 
+public class Review
+{
+    [System.ComponentModel.DataAnnotations.Key]
+    [System.ComponentModel.DataAnnotations.Schema.ForeignKey(nameof(Entry))]
+    public int FilmId { get; set; }
+    public Entry Entry { get; set; } = null!;
+    public int? Score { get; set; }
+    public string Notes { get; set; } = "";
+}
+
 public class Catalog : DbContext
 {
     public DbSet<Entry> Films => Set<Entry>();
+    public DbSet<Review> Reviews => Set<Review>();
+
+    public void Initialize()
+    {
+        Database.EnsureCreated();
+        // EnsureCreated does not extend an existing catalog.
+        Database.ExecuteSqlRaw("""
+            CREATE TABLE IF NOT EXISTS Reviews (
+                FilmId INTEGER PRIMARY KEY REFERENCES Films(Id) ON DELETE CASCADE,
+                Score INTEGER NULL CHECK (Score BETWEEN 1 AND 10),
+                Notes TEXT NOT NULL
+            )
+            """);
+    }
     public static readonly string Folder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MyFilmsCatalogy");
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         Directory.CreateDirectory(Folder);
         options.UseSqlite(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder {
-            DataSource = Path.Combine(Folder, "films.db") }.ToString());
+            DataSource = Path.Combine(Folder, "films.db"), ForeignKeys = true }.ToString());
     }
 }

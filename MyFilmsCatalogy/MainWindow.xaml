@@ -4,6 +4,13 @@
  Title="MyFilms • Кинотека" Width="1200" Height="740" MinWidth="1020" MinHeight="680"
  Background="{DynamicResource Base}" Foreground="{DynamicResource Text}" FontSize="15" FontFamily="Segoe UI" WindowStartupLocation="CenterScreen">
  <Window.Resources>
+  <ControlTemplate x:Key="RatingTemplate" TargetType="Button">
+   <Border Background="#252636" CornerRadius="12">
+    <Border Background="{TemplateBinding Background}" CornerRadius="12" BorderBrush="{TemplateBinding Foreground}" BorderThickness="1">
+     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+    </Border>
+   </Border>
+  </ControlTemplate>
   <Style TargetType="Button">
    <Setter Property="Background" Value="{DynamicResource ButtonFill}"/>
    <Setter Property="Foreground" Value="White"/>
@@ -92,7 +99,8 @@
    </Setter>
   </Style>
  </Window.Resources>
- <DockPanel>
+ <Grid>
+ <DockPanel x:Name="Workspace">
   <Border DockPanel.Dock="Left" Background="{DynamicResource Panel}" Width="210" Padding="18,30,10,20">
    <DockPanel>
     <TextBlock DockPanel.Dock="Top" Text="▶  MyFilms" Foreground="#BBACFF" FontWeight="Bold" FontSize="26" Margin="8,0,0,36"/>
@@ -304,7 +312,19 @@
           <TextBlock Foreground="{DynamicResource Accent}" Margin="0,5,0,8"><Run Text="{Binding Film.Year,Mode=OneWay}"/>  <Run Text="{Binding Status,Mode=OneWay}"/></TextBlock>
           <TextBlock Text="{Binding Film.Details}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
           <TextBlock Text="{Binding Film.Overview}" TextWrapping="Wrap" MaxHeight="80" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/>
-          <WrapPanel Margin="0,14,0,0">
+          <Border Visibility="{Binding HasNotes}" Background="{DynamicResource Field}" Padding="10,7" CornerRadius="8" Margin="0,10,0,0">
+           <StackPanel>
+            <TextBlock Text="Мои заметки" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Personal.Notes}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="62" Margin="0,3,0,0"/>
+           </StackPanel>
+          </Border>
+          <WrapPanel Margin="0,12,0,0">
+           <Border Background="{Binding Badge}" Visibility="{Binding Rated}" CornerRadius="9" Padding="12,9" Margin="0,0,8,6">
+            <TextBlock Foreground="#15151D" FontWeight="Bold"><Run Text="★ "/><Run Text="{Binding Personal.Score,Mode=OneWay}"/><Run Text=" / 10"/></TextBlock>
+           </Border>
+           <Button Content="Оценка и заметки" Click="EditReview"/>
+          </WrapPanel>
+          <WrapPanel>
            <Button Content="Буду смотреть" Click="Plan"/>
            <Button Content="Просмотрено" Click="Watch" Background="#6044B9"/>
            <Button Content="Удалить" Click="Remove" Visibility="{Binding CanRemove}"/>
@@ -319,4 +339,25 @@
   </DockPanel>
   </Grid>
  </DockPanel>
+ <Grid x:Name="Editor" Visibility="Collapsed" Background="#B5090912" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="EditorKey">
+  <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="20" Padding="26" Width="616" VerticalAlignment="Center">
+   <StackPanel>
+    <TextBlock x:Name="ReviewTitle" FontSize="23" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+    <DockPanel Margin="0,18,0,8">
+     <Button Content="Сбросить оценку" DockPanel.Dock="Right" FontSize="12" Padding="9,5" Margin="0" Click="ClearScore"/>
+     <TextBlock Text="Моя оценка" VerticalAlignment="Center" FontWeight="SemiBold"/>
+    </DockPanel>
+    <UniformGrid x:Name="ScoreButtons" Columns="10" Height="56"/>
+    <TextBlock Text="Обзор и заметки" Margin="0,18,0,8" FontWeight="SemiBold"/>
+    <TextBox x:Name="ReviewText" AcceptsReturn="True" TextWrapping="Wrap" Height="166" VerticalScrollBarVisibility="Auto" Padding="12" Background="{DynamicResource Field}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}" BorderBrush="{DynamicResource Outline}"/>
+    <CheckBox x:Name="ReviewWatched" Content="Просмотрено" Margin="0,16,0,0" Foreground="{DynamicResource Text}"/>
+    <TextBlock x:Name="ReviewHint" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,8,0,16"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+     <Button Content="Отмена" Click="CancelReview"/>
+     <Button Content="Сохранить" Background="#6944CE" Click="SaveReview" Margin="0,0,0,6" ToolTip="Ctrl + Enter"/>
+    </StackPanel>
+   </StackPanel>
+  </Border>
+ </Grid>
+ </Grid>
 </Window>
