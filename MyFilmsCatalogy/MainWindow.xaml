@@ -36,14 +36,14 @@
       <ComboBoxItem Content="Светлая"/>
       <ComboBoxItem Content="Как в Windows"/>
      </ComboBox>
-     <TextBlock Text="TMDB Read Access Token" FontSize="13" Foreground="#CAC7DF"/>
+     <TextBlock Text="API-ключ ПоискКино" FontSize="13" Foreground="#CAC7DF"/>
      <PasswordBox x:Name="Token" Padding="7" Margin="0,7,8,6"/>
      <UniformGrid Columns="2">
       <Button Content="Сохранить" FontSize="12" Padding="3,7" Click="SaveToken"/>
       <Button Content="Забыть" FontSize="12" Padding="3,7" Click="ForgetToken"/>
      </UniformGrid>
      <TextBlock x:Name="TokenStatus" TextWrapping="Wrap" FontSize="12" Margin="0,0,8,0"/>
-     <TextBlock Text="This product uses the TMDB API but is not endorsed or certified by TMDB." TextWrapping="Wrap" FontSize="11" Foreground="#9999B4" Margin="0,15,8,0"/>
+     <TextBlock Text="Поиск по русскому или оригинальному названию. Ключ хранится в профиле Windows." TextWrapping="Wrap" FontSize="11" Foreground="#9999B4" Margin="0,15,8,0"/>
     </StackPanel>
     <StackPanel>
      <Button Content="Поиск" Click="Home"/>
@@ -98,6 +98,7 @@
          <StackPanel>
           <TextBlock Text="{Binding Film.Title}" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
           <TextBlock Foreground="{DynamicResource Accent}" Margin="0,5,0,8"><Run Text="{Binding Film.Year,Mode=OneWay}"/>  <Run Text="{Binding Status,Mode=OneWay}"/></TextBlock>
+          <TextBlock Text="{Binding Film.Details}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
           <TextBlock Text="{Binding Film.Overview}" TextWrapping="Wrap" MaxHeight="80" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}"/>
           <WrapPanel Margin="0,14,0,0">
            <Button Content="Буду смотреть" Click="Plan"/>

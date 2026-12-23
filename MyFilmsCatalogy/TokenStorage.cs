@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
@@ -7,12 +7,12 @@ namespace MyFilmsCatalogy;
 
 public partial class MainWindow
 {
-    private static readonly string TokenFile = Path.Combine(Catalog.Folder, "tmdb.dpapi");
+    private static readonly string TokenFile = Path.Combine(Catalog.Folder, "poiskkino.dpapi");
 
     private void LoadToken()
     {
-        Token.Password = Environment.GetEnvironmentVariable("TMDB_TOKEN") ?? "";
-        TokenStatus.Text = Token.Password.Length > 0 ? "Из TMDB_TOKEN" : "Токен не сохранён";
+        Token.Password = Environment.GetEnvironmentVariable("POISKKINO_TOKEN") ?? "";
+        TokenStatus.Text = Token.Password.Length > 0 ? "Из POISKKINO_TOKEN" : "Токен не сохранён";
         try
         {
             if (File.Exists(TokenFile))
@@ -56,8 +56,8 @@ public partial class MainWindow
         {
             File.Delete(TokenFile);
             Token.Clear();
-            TokenStatus.Text = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TMDB_TOKEN"))
-                ? "Токен удалён" : "При запуске загрузится TMDB_TOKEN";
+            TokenStatus.Text = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("POISKKINO_TOKEN"))
+                ? "Токен удалён" : "При запуске загрузится POISKKINO_TOKEN";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

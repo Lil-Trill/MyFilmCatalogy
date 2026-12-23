@@ -11,7 +11,7 @@ public partial class MainWindow : Window
     private Dictionary<int, Entry> library = new();
     private Film[] results = [];
     private bool? watched;
-    private string message = "Введите название фильма. Для поиска нужен токен TMDB. Без него можно добавить фильм вручную.";
+    private string message = "Введите название фильма. Для поиска нужен ключ ПоискКино. Без него можно добавить фильм вручную.";
 
     public MainWindow()
     {
@@ -60,29 +60,34 @@ public partial class MainWindow : Window
         var title = Query.Text.Trim();
         var token = Token.Password.Trim();
         if (title == "") { Hint.Text = "Введите название фильма."; return; }
-        if (token == "") { Hint.Text = "Введите токен TMDB слева или нажмите «+ Вручную»."; return; }
+        if (token == "") { Hint.Text = "Введите ключ ПоискКино слева или нажмите «+ Вручную»."; return; }
         Find.IsEnabled = false;
         results = [];
         message = "Ищем фильмы…";
         Refresh();
         try
         {
-            results = await Tmdb.Search(title, token);
+            results = await PoiskKino.Search(title, token, library.Values.Select(Read).ToArray());
             message = results.Length == 0 ? "Совпадений нет." : $"По запросу «{title}» показано фильмов — {results.Length}";
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-        { message = "TMDB отклонил токен. Проверьте Read Access Token."; }
+        catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+        { message = "ПоискКино отклонил ключ. Проверьте ключ и права доступа."; }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+        { message = "Лимит запросов ПоискКино исчерпан. Попробуйте позже."; }
+        catch (OperationCanceledException) { message = "ПоискКино не ответил вовремя. Повторите поиск."; }
+        catch (FormatException) { message = "Проверьте формат ключа ПоискКино."; }
         catch (Exception ex) { message = "Ошибка поиска. " + ex.Message; }
         finally { Find.IsEnabled = true; Refresh(); }
     }
 
     private void Manual(object sender, RoutedEventArgs e)
     {
+        if (!Find.IsEnabled) return;
         string title = Query.Text.Trim();
         if (title == "") { Hint.Text = "Введите название фильма."; return; }
         var existing = library.Values.FirstOrDefault(x => string.Equals(Read(x).Title, title, StringComparison.OrdinalIgnoreCase));
         if (existing != null) { watched = existing.Watched; Refresh(); return; }
-        int id = Math.Min(0, library.Keys.DefaultIfEmpty().Min()) - 1;
+        int id = Math.Min(0, library.Keys.Concat(results.Select(f => f.Id)).DefaultIfEmpty().Min()) - 1;
         if (Save(new Film(id, title), false)) { watched = false; Refresh(); }
     }
 
@@ -113,6 +118,7 @@ public partial class MainWindow : Window
                 entry.Watched = status.Value;
             }
             db.SaveChanges();
+            if (status != null) _ = Posters.Cache(film);
             library = db.Films.AsNoTracking().ToDictionary(x => x.Id);
             Refresh();
             return true;
