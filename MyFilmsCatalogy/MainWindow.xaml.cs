@@ -23,6 +23,7 @@ public partial class MainWindow : Window
             db.Database.EnsureCreated();
             SetupTheme();
             SetupRail();
+            SetupNews();
             library = db.Films.AsNoTracking().ToDictionary(e => e.Id);
             Refresh();
             Query.Focus();
@@ -38,6 +39,8 @@ public partial class MainWindow : Window
 
     private void Refresh()
     {
+        Rail.Visibility = newsOpen || ShowRail.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        ShowRail.IsEnabled = !newsOpen;
         News.Visibility = newsOpen ? Visibility.Visible : Visibility.Collapsed;
         Library.Visibility = newsOpen ? Visibility.Collapsed : Visibility.Visible;
         Later.Content = $"Буду смотреть   {library.Values.Count(e => !e.Watched)}";

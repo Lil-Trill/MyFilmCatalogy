@@ -47,16 +47,20 @@
     </StackPanel>
     <StackPanel>
      <Button Content="Поиск" Click="Home"/>
-     <Button Content="Новости" Click="OpenNews"/>
+     <Button x:Name="NewsButton" Content="Новости" Click="OpenNews"/>
      <Button x:Name="Later" Click="ShowLater"/>
      <Button x:Name="Done" Click="ShowDone"/>
+     <Button x:Name="ShowRail" Content="Показать топ" Visibility="Collapsed" Click="ToggleRail"/>
     </StackPanel>
    </DockPanel>
   </Border>
-  <Border DockPanel.Dock="Right" x:Name="Rail" Width="200" Background="{DynamicResource Panel}" Padding="12,22,12,10" PreviewMouseWheel="ScrollRail">
+  <Border DockPanel.Dock="Right" x:Name="Rail" Width="324" Background="Transparent" Padding="0,24,20,10" PreviewMouseWheel="ScrollRail">
    <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-     <TextBlock Text="Топ по рейтингу" FontSize="19" FontWeight="SemiBold"/>
+     <DockPanel>
+      <Button DockPanel.Dock="Right" Content="×" Padding="9,1" Margin="0" FontSize="20" Click="ToggleRail" ToolTip="Скрыть подборку" AutomationProperties.Name="Скрыть подборку"/>
+      <TextBlock Text="Топ по рейтингу" FontSize="21" FontWeight="SemiBold"/>
+     </DockPanel>
      <TextBlock Text="КП  •  от 10 000 голосов" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,3,0,12"/>
      <ComboBox x:Name="Category" SelectedIndex="0" Padding="8" Margin="0,0,0,12" Foreground="Black">
       <ComboBoxItem Content="Фильмы" Tag="movie"/>
@@ -69,26 +73,44 @@
      <Button x:Name="Pause" Content="Ⅱ" Padding="5,8" Click="TogglePlay" ToolTip="Пауза"/>
      <Button Content="↓" Padding="5,8" Click="NextPoster" ToolTip="Следующий"/>
     </UniformGrid>
-    <Grid ClipToBounds="True">
+    <Grid x:Name="Viewport" ClipToBounds="True">
      <TextBlock x:Name="RailHint" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
-     <Canvas><ItemsControl Width="176" x:Name="Strip" VerticalAlignment="Top">
-      <ItemsControl.RenderTransform><TranslateTransform x:Name="Slide" Y="-284"/></ItemsControl.RenderTransform>
+     <Canvas><ItemsControl x:Name="Strip" Width="300" Focusable="False">
+      <ItemsControl.RenderTransform><TranslateTransform x:Name="Slide"/></ItemsControl.RenderTransform>
       <ItemsControl.ItemTemplate>
        <DataTemplate>
-        <Grid Height="284">
-         <Button Padding="0" Margin="0,0,0,12" Background="{DynamicResource Card}" Click="OpenPoster" ToolTip="{Binding Film.Title}">
-          <Grid Width="176" Height="272">
-           <Rectangle RadiusX="10" RadiusY="10">
-            <Rectangle.Fill><ImageBrush ImageSource="{Binding Film.Poster}" Stretch="UniformToFill"/></Rectangle.Fill>
-           </Rectangle>
-           <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E05034B4" Padding="9,4" CornerRadius="7" Margin="8">
-            <TextBlock Text="{Binding Rank}" Foreground="White" FontWeight="Bold"/>
-           </Border>
-           <Border VerticalAlignment="Bottom" Background="#E512121D" CornerRadius="0,0,9,9" Padding="10">
-            <TextBlock Text="{Binding Film.Title}" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" MaxHeight="42" TextTrimming="CharacterEllipsis"/>
-           </Border>
-          </Grid>
-         </Button>
+        <Grid Height="{Binding Pitch}">
+         <Viewbox Margin="0,0,0,10">
+          <Button Padding="0" Margin="0" Background="Transparent" Click="OpenPoster" RenderTransformOrigin="0.5,0.5"
+                  AutomationProperties.Name="{Binding Film.Title}" Loaded="PosterLoaded">
+           <Button.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Button.RenderTransform>
+           <Grid Width="300" Height="450">
+            <Border CornerRadius="16" Background="#292B3B"/>
+            <Rectangle RadiusX="16" RadiusY="16">
+             <Rectangle.Fill><ImageBrush ImageSource="{Binding Film.Poster}" Stretch="UniformToFill"/></Rectangle.Fill>
+            </Rectangle>
+            <Rectangle RadiusX="16" RadiusY="16">
+             <Rectangle.Fill>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+               <GradientStop Color="#00101118" Offset="0.24"/>
+               <GradientStop Color="#D0101118" Offset="0.67"/>
+               <GradientStop Color="#FC101118" Offset="1"/>
+              </LinearGradientBrush>
+             </Rectangle.Fill>
+            </Rectangle>
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#ED5034B4" Padding="12,5" CornerRadius="10" Margin="14">
+             <TextBlock Text="{Binding Rank}" Foreground="White" FontWeight="Bold" FontSize="17"/>
+            </Border>
+            <StackPanel VerticalAlignment="Bottom" Margin="18,0,18,18">
+             <TextBlock Text="{Binding Film.Title}" FontSize="21" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" MaxHeight="58" TextTrimming="CharacterEllipsis"/>
+             <StackPanel x:Name="Synopsis" MaxHeight="0" Opacity="0">
+              <TextBlock Text="{Binding Film.Details}" Foreground="#CFC1FF" FontSize="13" Margin="0,5,0,6" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding Summary}" Foreground="White" FontSize="15" LineHeight="20" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" MaxHeight="120" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}"/>
+             </StackPanel>
+            </StackPanel>
+           </Grid>
+          </Button>
+         </Viewbox>
         </Grid>
        </DataTemplate>
       </ItemsControl.ItemTemplate>
@@ -98,26 +120,105 @@
   </Border>
   <Grid Margin="28,30,24,16">
    <DockPanel x:Name="News" Visibility="Collapsed">
+    <DockPanel.Resources>
+     <Style x:Key="StoryButton" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+       <Setter.Value>
+        <ControlTemplate TargetType="Button">
+         <ContentPresenter x:Name="Surface" RenderTransformOrigin="0.5,0.5">
+          <ContentPresenter.RenderTransform><ScaleTransform/></ContentPresenter.RenderTransform>
+         </ContentPresenter>
+         <ControlTemplate.Triggers>
+          <MultiTrigger>
+           <MultiTrigger.Conditions>
+            <Condition Property="IsMouseOver" Value="True"/>
+            <Condition Property="Tag" Value="Enabled"/>
+           </MultiTrigger.Conditions>
+           <MultiTrigger.EnterActions>
+            <BeginStoryboard><Storyboard>
+             <DoubleAnimation Storyboard.TargetName="Surface" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.014" Duration="0:0:0.18"/>
+             <DoubleAnimation Storyboard.TargetName="Surface" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.035" Duration="0:0:0.18"/>
+            </Storyboard></BeginStoryboard>
+           </MultiTrigger.EnterActions>
+           <MultiTrigger.ExitActions>
+            <BeginStoryboard><Storyboard>
+             <DoubleAnimation Storyboard.TargetName="Surface" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.16"/>
+             <DoubleAnimation Storyboard.TargetName="Surface" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.16"/>
+            </Storyboard></BeginStoryboard>
+           </MultiTrigger.ExitActions>
+          </MultiTrigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate>
+       </Setter.Value>
+      </Setter>
+     </Style>
+    </DockPanel.Resources>
     <DockPanel DockPanel.Dock="Top">
      <Button x:Name="Reload" Content="Обновить" Click="OpenNews" DockPanel.Dock="Right"/>
+     <ComboBox x:Name="SourceFilter" SelectedIndex="0" Width="155" Padding="10,8" Margin="0,0,12,6" Foreground="Black" DockPanel.Dock="Right">
+      <ComboBoxItem Content="Все источники"/>
+      <ComboBoxItem Content="Кинопоиск"/>
+      <ComboBoxItem Content="Film.ru"/>
+     </ComboBox>
      <TextBlock Text="Новости кино" FontWeight="SemiBold" FontSize="29"/>
     </DockPanel>
-    <TextBlock DockPanel.Dock="Top" x:Name="FeedStatus" Foreground="{DynamicResource Muted}" Margin="0,8,0,20"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-     <ItemsControl x:Name="Stories">
-      <ItemsControl.ItemTemplate>
-       <DataTemplate>
-        <Border Padding="20" CornerRadius="15" Background="{DynamicResource Card}" Margin="0,0,10,14">
-         <StackPanel>
-          <TextBlock Text="{Binding Date}" Foreground="{DynamicResource Accent}"/>
-          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="21" TextWrapping="Wrap" Margin="0,6"/>
-          <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxHeight="100" TextTrimming="CharacterEllipsis"/>
-          <Button Content="Читать на Film.ru ↗" Click="ReadArticle" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+    <TextBlock DockPanel.Dock="Top" x:Name="FeedStatus" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,16"/>
+    <ScrollViewer x:Name="NewsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="8,0,16,10">
+      <TextBlock x:Name="NewsEmpty" Text="Пока нет публикаций" Foreground="{DynamicResource Muted}"/>
+      <Grid x:Name="Banner" Height="285" Margin="0,0,0,20" Visibility="Collapsed">
+       <Button Style="{StaticResource StoryButton}" x:Name="Hero" Click="ReadArticle" AutomationProperties.Name="{Binding Item.Title}">
+        <Grid>
+         <Border Background="#46377C" CornerRadius="18"/>
+         <Rectangle RadiusX="18" RadiusY="18">
+          <Rectangle.Fill><ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill"/></Rectangle.Fill>
+         </Rectangle>
+         <Rectangle RadiusX="18" RadiusY="18">
+          <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+           <GradientStop Color="#130B0822" Offset="0"/>
+           <GradientStop Color="#F20B0822" Offset="1"/>
+          </LinearGradientBrush></Rectangle.Fill>
+         </Rectangle>
+         <StackPanel VerticalAlignment="Bottom" Margin="24">
+          <TextBlock Text="{Binding Item.Caption}" Foreground="#E1D7FF" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding Item.Title}" TextWrapping="Wrap" Foreground="White" FontSize="25" FontWeight="Bold" MaxHeight="104" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
          </StackPanel>
+        </Grid>
+       </Button>
+       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12">
+        <Button Content="‹" Click="BackStory" ToolTip="Предыдущая статья" Padding="14,6"/>
+        <Border Background="#DE191A25" Margin="0,0,8,6" Padding="12,6" CornerRadius="9">
+         <TextBlock x:Name="Counter" Foreground="White"/>
         </Border>
-       </DataTemplate>
-      </ItemsControl.ItemTemplate>
-     </ItemsControl>
+        <Button Content="›" Click="ForwardStory" ToolTip="Следующая статья" Padding="14,6"/>
+       </StackPanel>
+      </Grid>
+      <ItemsControl x:Name="Stories">
+       <ItemsControl.ItemTemplate>
+        <DataTemplate>
+         <Button Style="{StaticResource StoryButton}" Tag="Enabled" Click="ReadArticle" Margin="0,0,0,15" AutomationProperties.Name="{Binding Item.Title}">
+          <Border Background="{DynamicResource Card}" CornerRadius="16" Padding="14">
+           <DockPanel>
+            <Rectangle DockPanel.Dock="Left" Width="204" Height="142" RadiusX="11" RadiusY="11" Margin="0,0,18,0" Visibility="{Binding PhotoVisible}">
+             <Rectangle.Fill><ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill"/></Rectangle.Fill>
+            </Rectangle>
+            <StackPanel VerticalAlignment="Center">
+             <StackPanel Orientation="Horizontal">
+              <Ellipse Width="8" Height="8" Fill="#9277FF" Margin="0,0,8,0" Visibility="{Binding DotVisible}"/>
+              <TextBlock Text="{Binding Item.Caption}" Foreground="{DynamicResource Accent}" FontSize="13"/>
+             </StackPanel>
+             <TextBlock Text="{Binding Item.Title}" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6"/>
+             <TextBlock Text="{Binding Item.Summary}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" MaxHeight="62" TextTrimming="CharacterEllipsis"/>
+             <TextBlock Text="Читать статью ↗" Foreground="{DynamicResource Accent}" Margin="0,8,0,0" FontSize="13"/>
+            </StackPanel>
+           </DockPanel>
+          </Border>
+         </Button>
+        </DataTemplate>
+       </ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </StackPanel>
     </ScrollViewer>
    </DockPanel>
    <DockPanel x:Name="Library">

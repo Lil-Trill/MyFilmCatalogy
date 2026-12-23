@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
@@ -9,7 +10,12 @@ namespace MyFilmsCatalogy;
 
 public partial class MainWindow
 {
-    private record Ranked(Film Film, string Rank);
+    private record Ranked(Film Film, string Rank, double Pitch, bool Active)
+    {
+        public string Summary => string.IsNullOrWhiteSpace(Film.Overview) ? "Описание пока недоступно." : Film.Overview;
+    }
+    private double pitch;
+    private Button? featured;
     private readonly DispatcherTimer rotation = new() { Interval = TimeSpan.FromSeconds(5) };
     private Film[] top = [];
     private int position, generation;
@@ -20,11 +26,12 @@ public partial class MainWindow
         paused = !SystemParameters.ClientAreaAnimation;
         UpdatePlay();
         Loaded += (_, _) => LoadRail();
-        SizeChanged += (_, _) => { if (!moving && top.Length > 1) DrawRail(); };
+        SizeChanged += (_, _) => Rail.Width = Math.Clamp(ActualWidth * 0.28, 268, 390);
+        Viewport.SizeChanged += (_, _) => { if (!moving) DrawRail(); };
         Category.SelectionChanged += (_, _) => LoadRail();
         rotation.Tick += (_, _) =>
         {
-            if (!paused && !Rail.IsMouseOver && !Category.IsDropDownOpen && IsActive) MoveRail(1);
+            if (Rail.IsVisible && !paused && !Rail.IsMouseOver && !Category.IsDropDownOpen && IsActive) MoveRail(1);
         };
         Closed += (_, _) => { generation++; rotation.Stop(); };
     }
@@ -37,6 +44,7 @@ public partial class MainWindow
         moving = false;
         position = 0;
         top = [];
+        featured = null;
         Strip.ItemsSource = null;
         var token = Token.Password.Trim();
         if (token.Length == 0)
@@ -67,24 +75,61 @@ public partial class MainWindow
         }
     }
 
+    private void ToggleRail(object sender, RoutedEventArgs e)
+    {
+        bool hide = Rail.Visibility == Visibility.Visible;
+        Rail.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+        ShowRail.Visibility = hide ? Visibility.Visible : Visibility.Collapsed;
+        if (hide) rotation.Stop();
+        else if (top.Length > 1) rotation.Start();
+    }
+
+    private void PosterLoaded(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        if (button.DataContext is not Ranked { Active: true }) return;
+        button.RenderTransform = new ScaleTransform(.86, .86);
+        featured = button;
+        Reveal(button, true);
+    }
+
+    private static void Reveal(Button button, bool show)
+    {
+        var panel = (StackPanel)button.FindName("Synopsis");
+        DoubleAnimation Animate(double value) => new()
+        {
+            To = value,
+            BeginTime = TimeSpan.FromMilliseconds(show ? 420 : 0),
+            Duration = TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation ? (show ? 320 : 140) : 0),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        button.RenderTransform.BeginAnimation(ScaleTransform.ScaleXProperty, Animate(show ? 1 : .86));
+        button.RenderTransform.BeginAnimation(ScaleTransform.ScaleYProperty, Animate(show ? 1 : .86));
+        panel.BeginAnimation(MaxHeightProperty, Animate(show ? 165 : 0));
+        panel.BeginAnimation(OpacityProperty, Animate(show ? 1 : 0));
+    }
+
     private void DrawRail()
     {
-        Slide.Y = top.Length > 1 ? -284 : 0;
-        if (top.Length == 0) return;
-        var count = top.Length == 1 ? 1 : (int)Math.Ceiling(ActualHeight / 284) + 2;
+        if (top.Length == 0 || Viewport.ActualHeight < 100) return;
+        Strip.Width = Viewport.ActualWidth;
+        pitch = Math.Min(Strip.Width * 1.5 + 10, Viewport.ActualHeight);
+        Slide.Y = top.Length > 1 ? -pitch : 0;
+        var count = top.Length == 1 ? 1 : (int)Math.Ceiling(Viewport.ActualHeight / pitch) + 2;
         Strip.ItemsSource = Enumerable.Range(top.Length == 1 ? 0 : -1, count).Select(i =>
         {
             var index = (position + i + top.Length) % top.Length;
-            return new Ranked(top[index], $"#{index + 1}");
+            return new Ranked(top[index], $"#{index + 1}", pitch, i == 0);
         }).ToArray();
     }
 
     private void MoveRail(int step)
     {
         if (moving || top.Length < 2) return;
+        if (featured != null) Reveal(featured, false);
         moving = true;
         var current = generation;
-        var animation = new DoubleAnimation(-284, -284 * (1 + step),
+        var animation = new DoubleAnimation(-pitch, -pitch * (1 + step),
             TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation ? 420 : 1))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
