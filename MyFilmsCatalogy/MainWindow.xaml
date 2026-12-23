@@ -135,53 +135,46 @@
       <ComboBoxItem Content="Сериалы" Tag="tv-series"/>
      </ComboBox>
     </StackPanel>
-    <UniformGrid DockPanel.Dock="Bottom" Columns="3" Margin="0,10,0,0">
-     <Button Content="↑" Padding="5,8" Click="PreviousPoster" ToolTip="Предыдущий"/>
-     <Button x:Name="Pause" Content="Ⅱ" Padding="5,8" Click="TogglePlay" ToolTip="Пауза"/>
-     <Button Content="↓" Padding="5,8" Click="NextPoster" ToolTip="Следующий"/>
-    </UniformGrid>
-    <Grid x:Name="Viewport" ClipToBounds="True">
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,4">
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+      <Button x:Name="Speed" Content="1×" Width="38" Padding="0,7" Click="ChangeSpeed" ToolTip="Автопрокрутка каждые 5 секунд"/>
+      <Button Content="↑" Width="36" Padding="0,7" Click="PreviousPoster" ToolTip="Предыдущий"/>
+      <Button x:Name="Pause" Width="36" Padding="0,7" Click="TogglePlay"/>
+      <Button Content="↓" Width="36" Padding="0,7" Click="NextPoster" Margin="0,0,0,6" ToolTip="Следующий"/>
+     </StackPanel>
+     <StackPanel Margin="2,0,16,6" VerticalAlignment="Center">
+      <TextBlock x:Name="RankCounter" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="13"/>
+      <ProgressBar IsHitTestVisible="False" x:Name="RankProgress" Height="3" Margin="0,6,0,0" BorderThickness="0" Background="{DynamicResource Outline}" Foreground="#9175FA"/>
+     </StackPanel>
+    </DockPanel>
+    <Grid x:Name="Viewport" ClipToBounds="True" Background="Transparent" Focusable="True"
+          MouseLeftButtonDown="BeginDrag" MouseLeftButtonUp="EndDrag" MouseMove="DragPoster"
+          LostMouseCapture="CancelDrag" KeyDown="RailKey">
+     <Viewport3D x:Name="Gallery" IsHitTestVisible="False">
+      <Viewport3D.Camera>
+       <PerspectiveCamera Position="0,0,1" LookDirection="0,0,-1" UpDirection="0,1,0" FieldOfView="53.130102" NearPlaneDistance="0.1" FarPlaneDistance="8"/>
+      </Viewport3D.Camera>
+      <ModelVisual3D><ModelVisual3D.Content><AmbientLight Color="White"/></ModelVisual3D.Content></ModelVisual3D>
+      <ModelVisual3D x:Name="Posters3D"/>
+     </Viewport3D>
+     <Grid x:Name="Overlay" IsHitTestVisible="False" Visibility="Collapsed">
+      <Grid.Background>
+       <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00101118" Offset="0.19"/>
+        <GradientStop Color="#DA101118" Offset="0.68"/>
+        <GradientStop Color="#FF101118" Offset="1"/>
+       </LinearGradientBrush>
+      </Grid.Background>
+      <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#EB553AC5" Padding="11,4" CornerRadius="9" Margin="12">
+       <TextBlock x:Name="RankLabel" Foreground="White" FontWeight="Bold" FontSize="16"/>
+      </Border>
+      <StackPanel VerticalAlignment="Bottom" Margin="14">
+       <TextBlock Text="{Binding Title}" FontSize="19" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" MaxHeight="53" TextTrimming="CharacterEllipsis"/>
+       <TextBlock Text="{Binding Details}" Foreground="#D7C9FF" FontSize="13" Margin="0,4,0,6" TextTrimming="CharacterEllipsis"/>
+       <TextBlock x:Name="Synopsis" Foreground="White" FontSize="14" LineHeight="19" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+     </Grid>
      <TextBlock x:Name="RailHint" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
-     <Canvas><ItemsControl x:Name="Strip" Width="300" Focusable="False">
-      <ItemsControl.RenderTransform><TranslateTransform x:Name="Slide"/></ItemsControl.RenderTransform>
-      <ItemsControl.ItemTemplate>
-       <DataTemplate>
-        <Grid Height="{Binding Pitch}">
-         <Viewbox Margin="0,0,0,10">
-          <Button Padding="0" Margin="0" Background="Transparent" Click="OpenPoster" RenderTransformOrigin="0.5,0.5"
-                  AutomationProperties.Name="{Binding Film.Title}" Loaded="PosterLoaded">
-           <Button.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Button.RenderTransform>
-           <Grid Width="300" Height="450">
-            <Border CornerRadius="16" Background="#292B3B"/>
-            <Rectangle RadiusX="16" RadiusY="16">
-             <Rectangle.Fill><ImageBrush ImageSource="{Binding Film.Poster}" Stretch="UniformToFill"/></Rectangle.Fill>
-            </Rectangle>
-            <Rectangle RadiusX="16" RadiusY="16">
-             <Rectangle.Fill>
-              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-               <GradientStop Color="#00101118" Offset="0.24"/>
-               <GradientStop Color="#D0101118" Offset="0.67"/>
-               <GradientStop Color="#FC101118" Offset="1"/>
-              </LinearGradientBrush>
-             </Rectangle.Fill>
-            </Rectangle>
-            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#ED5034B4" Padding="12,5" CornerRadius="10" Margin="14">
-             <TextBlock Text="{Binding Rank}" Foreground="White" FontWeight="Bold" FontSize="17"/>
-            </Border>
-            <StackPanel VerticalAlignment="Bottom" Margin="18,0,18,18">
-             <TextBlock Text="{Binding Film.Title}" FontSize="21" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" MaxHeight="58" TextTrimming="CharacterEllipsis"/>
-             <StackPanel x:Name="Synopsis" MaxHeight="0" Opacity="0">
-              <TextBlock Text="{Binding Film.Details}" Foreground="#CFC1FF" FontSize="13" Margin="0,5,0,6" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Text="{Binding Summary}" Foreground="White" FontSize="15" LineHeight="20" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" MaxHeight="120" TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}"/>
-             </StackPanel>
-            </StackPanel>
-           </Grid>
-          </Button>
-         </Viewbox>
-        </Grid>
-       </DataTemplate>
-      </ItemsControl.ItemTemplate>
-     </ItemsControl></Canvas>
     </Grid>
    </DockPanel>
   </Border>
