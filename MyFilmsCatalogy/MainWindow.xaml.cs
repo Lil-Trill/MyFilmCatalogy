@@ -22,6 +22,7 @@ public partial class MainWindow : Window
             using var db = new Catalog();
             db.Database.EnsureCreated();
             SetupTheme();
+            SetupRail();
             library = db.Films.AsNoTracking().ToDictionary(e => e.Id);
             Refresh();
             Query.Focus();

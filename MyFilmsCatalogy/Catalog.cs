@@ -10,7 +10,7 @@ public record Film(
     [property:JsonPropertyName("release_date")] string? Date = null,
     [property:JsonPropertyName("poster_path")] string? Path = null,
     [property:JsonPropertyName("overview")] string? Overview = null,
-    int? PoiskId = null, string? Details = null)
+    int? PoiskId = null, string? Details = null, int? LegacyId = null)
 {
     [JsonIgnore]
     public string Year => Date is {Length: >=4} ? Date[..4] : "";

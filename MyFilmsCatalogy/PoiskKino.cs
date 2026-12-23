@@ -35,6 +35,31 @@ internal static class PoiskKino
         return Map(data ?? throw new JsonException(), saved);
     }
 
+    public static async Task<Film[]> Top(string type, string token)
+    {
+        var path = Path.Combine(Catalog.Folder, $"top-{type}.json");
+        if (File.Exists(path) && File.GetLastWriteTimeUtc(path) > DateTime.UtcNow.AddDays(-1))
+        {
+            try
+            {
+                var cached = JsonSerializer.Deserialize<Film[]>(await File.ReadAllTextAsync(path));
+                if (cached is { Length: > 0 }) return cached;
+            }
+            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { }
+        }
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"https://api.poiskkino.dev/v1.5/movie?type={type}&limit=20&votes.kp=10000-999999999&sortField=rating.kp&sortType=-1&notNullFields=poster.url" +
+            "&selectFields=id&selectFields=name&selectFields=alternativeName&selectFields=year&selectFields=poster&selectFields=rating&selectFields=description&selectFields=genres&selectFields=movieLength&selectFields=externalId&selectFields=isSeries");
+        request.Headers.Add("X-API-KEY", token);
+        using var response = await Client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var data = await response.Content.ReadFromJsonAsync<Response>() ?? throw new JsonException();
+        var films = Map(data, []).Where(f => f.Path != null).ToArray();
+        try { await File.WriteAllTextAsync(path, JsonSerializer.Serialize(films)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return films;
+    }
+
     private static string? First(params string?[] values) =>
         values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
 
@@ -60,7 +85,7 @@ internal static class PoiskKino
             if (!Uri.TryCreate(poster, UriKind.Absolute, out var uri) || uri.Scheme != "https") poster = null;
             films.Add(new Film(old?.Id ?? --next, title, m.Year?.ToString() ?? old?.Date,
                 poster ?? old?.RemotePoster, First(m.Description, m.ShortDescription, old?.Overview),
-                m.Id, string.Join(" · ", details)));
+                m.Id, string.Join(" · ", details), m.IsSeries == true ? null : m.ExternalId?.Tmdb));
         }
         return films.ToArray();
     }

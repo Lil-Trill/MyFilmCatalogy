@@ -41,6 +41,7 @@ public partial class MainWindow
             var encrypted = ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser);
             File.WriteAllBytes(TokenFile + ".tmp", encrypted);
             File.Move(TokenFile + ".tmp", TokenFile, true);
+            LoadRail();
             TokenStatus.Text = "Сохранён для вашего профиля Windows";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
@@ -56,6 +57,7 @@ public partial class MainWindow
         {
             File.Delete(TokenFile);
             Token.Clear();
+            LoadRail();
             TokenStatus.Text = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("POISKKINO_TOKEN"))
                 ? "Токен удалён" : "При запуске загрузится POISKKINO_TOKEN";
         }
