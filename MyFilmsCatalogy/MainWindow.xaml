@@ -24,6 +24,73 @@
     </Setter.Value>
    </Setter>
   </Style>
+  <Style TargetType="ComboBoxItem">
+   <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBoxItem">
+      <Border x:Name="Row" Background="Transparent" Margin="0,1" CornerRadius="7" Padding="10,8">
+       <DockPanel>
+        <Path x:Name="Tick" DockPanel.Dock="Right" Data="M0,5 L4,9 12,0" Stroke="{DynamicResource Accent}" StrokeThickness="2" VerticalAlignment="Center" Margin="8,0,1,0" Visibility="Hidden"/>
+        <ContentPresenter VerticalAlignment="Center"/>
+       </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsHighlighted" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}"/>
+       </Trigger>
+       <Trigger Property="IsSelected" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="{DynamicResource Choice}"/>
+        <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+        <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBox">
+      <Grid>
+       <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand"
+                     IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="Box" CornerRadius="9" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Outline}" BorderThickness="1"/>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+           <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </ToggleButton.Template>
+       </ToggleButton>
+       <Path x:Name="Chevron" IsHitTestVisible="False" Data="M0,0 L5,5 10,0" Stroke="{DynamicResource Accent}" StrokeThickness="1.8"
+             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" RenderTransformOrigin=".5,.5"/>
+       <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                         Margin="12,9,32,9" VerticalAlignment="Center" IsHitTestVisible="False"/>
+       <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" PopupAnimation="Fade"
+              Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
+        <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                CornerRadius="11" BorderThickness="1" BorderBrush="{DynamicResource Outline}" Background="{DynamicResource Card}" Padding="4">
+         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" CanContentScroll="True">
+          <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+         </ScrollViewer>
+        </Border>
+       </Popup>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsDropDownOpen" Value="True">
+        <Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
  </Window.Resources>
  <DockPanel>
   <Border DockPanel.Dock="Left" Background="{DynamicResource Panel}" Width="210" Padding="18,30,10,20">
@@ -31,19 +98,19 @@
     <TextBlock DockPanel.Dock="Top" Text="▶  MyFilms" Foreground="#BBACFF" FontWeight="Bold" FontSize="26" Margin="8,0,0,36"/>
     <StackPanel DockPanel.Dock="Bottom">
      <TextBlock Text="Тема оформления" Margin="0,0,0,6"/>
-     <ComboBox x:Name="Theme" Foreground="Black" Padding="8" Margin="0,0,8,18">
+     <ComboBox x:Name="Theme" Padding="8" Margin="0,0,8,18">
       <ComboBoxItem Content="Тёмная"/>
       <ComboBoxItem Content="Светлая"/>
       <ComboBoxItem Content="Как в Windows"/>
      </ComboBox>
-     <TextBlock Text="API-ключ ПоискКино" FontSize="13" Foreground="#CAC7DF"/>
-     <PasswordBox x:Name="Token" Padding="7" Margin="0,7,8,6"/>
+     <TextBlock Text="API-ключ ПоискКино" FontSize="13" Foreground="{DynamicResource Muted}"/>
+     <PasswordBox x:Name="Token" Background="{DynamicResource Field}" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}" BorderBrush="{DynamicResource Outline}" Padding="7" Margin="0,7,8,6"/>
      <UniformGrid Columns="2">
       <Button Content="Сохранить" FontSize="12" Padding="3,7" Click="SaveToken"/>
       <Button Content="Забыть" FontSize="12" Padding="3,7" Click="ForgetToken"/>
      </UniformGrid>
      <TextBlock x:Name="TokenStatus" TextWrapping="Wrap" FontSize="12" Margin="0,0,8,0"/>
-     <TextBlock Text="Поиск по русскому или оригинальному названию. Ключ хранится в профиле Windows." TextWrapping="Wrap" FontSize="11" Foreground="#9999B4" Margin="0,15,8,0"/>
+     <TextBlock Text="Поиск по русскому или оригинальному названию. Ключ хранится в профиле Windows." TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource Muted}" Margin="0,15,8,0"/>
     </StackPanel>
     <StackPanel>
      <Button Content="Поиск" Click="Home"/>
@@ -62,7 +129,7 @@
       <TextBlock Text="Топ по рейтингу" FontSize="21" FontWeight="SemiBold"/>
      </DockPanel>
      <TextBlock Text="КП  •  от 10 000 голосов" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,3,0,12"/>
-     <ComboBox x:Name="Category" SelectedIndex="0" Padding="8" Margin="0,0,0,12" Foreground="Black">
+     <ComboBox x:Name="Category" SelectedIndex="0" Padding="8" Margin="0,0,0,12">
       <ComboBoxItem Content="Фильмы" Tag="movie"/>
       <ComboBoxItem Content="Аниме" Tag="anime"/>
       <ComboBoxItem Content="Сериалы" Tag="tv-series"/>
@@ -156,7 +223,7 @@
     </DockPanel.Resources>
     <DockPanel DockPanel.Dock="Top">
      <Button x:Name="Reload" Content="Обновить" Click="OpenNews" DockPanel.Dock="Right"/>
-     <ComboBox x:Name="SourceFilter" SelectedIndex="0" Width="155" Padding="10,8" Margin="0,0,12,6" Foreground="Black" DockPanel.Dock="Right">
+     <ComboBox x:Name="SourceFilter" SelectedIndex="0" Width="155" Padding="10,8" Margin="0,0,12,6" DockPanel.Dock="Right">
       <ComboBoxItem Content="Все источники"/>
       <ComboBoxItem Content="Кинопоиск"/>
       <ComboBoxItem Content="Film.ru"/>
