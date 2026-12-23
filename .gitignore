@@ -1,0 +1,11 @@
+.vs/
+[Bb]uild/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.db*
+*.sqlite*
+.env*
+*.pfx
+*.key

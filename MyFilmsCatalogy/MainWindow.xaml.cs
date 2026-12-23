@@ -1,0 +1,122 @@
+﻿using System.Windows;
+using System.Net.Http;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+
+namespace MyFilmsCatalogy;
+
+public partial class MainWindow : Window
+{
+    private record Card(Film Film, string Status, Visibility CanRemove);
+    private Dictionary<int, Entry> library = new();
+    private Film[] results = [];
+    private bool? watched;
+    private string message = "Введите название фильма. Для поиска нужен токен TMDB. Без него можно добавить фильм вручную.";
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        LoadToken();
+        try
+        {
+            using var db = new Catalog();
+            db.Database.EnsureCreated();
+            SetupTheme();
+            library = db.Films.AsNoTracking().ToDictionary(e => e.Id);
+            Refresh();
+            Query.Focus();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Не удалось открыть коллекцию");
+            throw;
+        }
+    }
+
+    private static Film Read(Entry entry) => JsonSerializer.Deserialize<Film>(entry.Data)!;
+
+    private void Refresh()
+    {
+        News.Visibility = newsOpen ? Visibility.Visible : Visibility.Collapsed;
+        Library.Visibility = newsOpen ? Visibility.Collapsed : Visibility.Visible;
+        Later.Content = $"Буду смотреть   {library.Values.Count(e => !e.Watched)}";
+        Done.Content = $"Просмотрено   {library.Values.Count(e => e.Watched)}";
+        SearchBar.Visibility = watched == null ? Visibility.Visible : Visibility.Collapsed;
+        Heading.Text = watched switch { null => "Поиск фильмов", true => "Просмотрено", false => "Буду смотреть" };
+        var films = watched == null ? results :
+            library.Values.Where(e => e.Watched == watched).Select(Read).OrderBy(f => f.Title).ToArray();
+        Hint.Text = watched == null ? message : films.Length == 0 ? "Здесь пока пусто. Добавьте фильм через поиск." : $"Фильмов в списке — {films.Length}";
+        Cards.ItemsSource = films.Select(f => library.TryGetValue(f.Id, out var item)
+            ? new Card(f, item.Watched ? "✓ Просмотрено" : "Буду смотреть", Visibility.Visible)
+            : new Card(f, "", Visibility.Collapsed)).ToArray();
+    }
+
+    private void Home(object sender, RoutedEventArgs e) { newsOpen = false; watched = null; Refresh(); Query.Focus(); }
+    private void ShowLater(object sender, RoutedEventArgs e) { newsOpen = false; watched = false; Refresh(); }
+    private void ShowDone(object sender, RoutedEventArgs e) { newsOpen = false; watched = true; Refresh(); }
+
+    private async void Search(object sender, RoutedEventArgs e)
+    {
+        var title = Query.Text.Trim();
+        var token = Token.Password.Trim();
+        if (title == "") { Hint.Text = "Введите название фильма."; return; }
+        if (token == "") { Hint.Text = "Введите токен TMDB слева или нажмите «+ Вручную»."; return; }
+        Find.IsEnabled = false;
+        results = [];
+        message = "Ищем фильмы…";
+        Refresh();
+        try
+        {
+            results = await Tmdb.Search(title, token);
+            message = results.Length == 0 ? "Совпадений нет." : $"По запросу «{title}» показано фильмов — {results.Length}";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        { message = "TMDB отклонил токен. Проверьте Read Access Token."; }
+        catch (Exception ex) { message = "Ошибка поиска. " + ex.Message; }
+        finally { Find.IsEnabled = true; Refresh(); }
+    }
+
+    private void Manual(object sender, RoutedEventArgs e)
+    {
+        string title = Query.Text.Trim();
+        if (title == "") { Hint.Text = "Введите название фильма."; return; }
+        var existing = library.Values.FirstOrDefault(x => string.Equals(Read(x).Title, title, StringComparison.OrdinalIgnoreCase));
+        if (existing != null) { watched = existing.Watched; Refresh(); return; }
+        int id = Math.Min(0, library.Keys.DefaultIfEmpty().Min()) - 1;
+        if (Save(new Film(id, title), false)) { watched = false; Refresh(); }
+    }
+
+    private static Film Selected(object sender) => ((Card)((FrameworkElement)sender).DataContext).Film;
+    private void Plan(object sender, RoutedEventArgs e) => Save(Selected(sender), false);
+    private void Watch(object sender, RoutedEventArgs e) => Save(Selected(sender), true);
+    private void Remove(object sender, RoutedEventArgs e)
+    {
+        var film = Selected(sender);
+        if (MessageBox.Show($"Удалить «{film.Title}» из коллекции?", "MyFilms", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+            Save(film, null);
+    }
+
+    private bool Save(Film film, bool? status)
+    {
+        try
+        {
+            using var db = new Catalog();
+            var entry = db.Films.Find(film.Id);
+            if (status == null)
+            {
+                if (entry != null) db.Films.Remove(entry);
+            }
+            else
+            {
+                entry ??= db.Films.Add(new Entry { Id = film.Id }).Entity;
+                entry.Data = JsonSerializer.Serialize(film);
+                entry.Watched = status.Value;
+            }
+            db.SaveChanges();
+            library = db.Films.AsNoTracking().ToDictionary(x => x.Id);
+            Refresh();
+            return true;
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Ошибка сохранения"); return false; }
+    }
+}
